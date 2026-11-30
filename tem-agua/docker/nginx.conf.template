@@ -27,6 +27,9 @@ server {
   server_name _;
   root /usr/share/nginx/html;
   server_tokens off;
+  # Redirecionamentos com Location relativo: atrás do Traefik este Nginx recebe HTTP, e um Location
+  # absoluto sairia com http:// em vez de https://.
+  absolute_redirect off;
 
   gzip on;
   gzip_comp_level 6;
@@ -122,9 +125,17 @@ server {
 
   # ---- Shell (SPA) ----
 
+  # /relatorios é rota do shell e também a pasta dos PDFs mensais (public/relatorios/AAAA-MM.pdf):
+  # com a barra no fim vai para a rota, nunca para a listagem da pasta.
+  location = /relatorios/ {
+    return 301 /relatorios;
+  }
+
   location / {
     add_header Cache-Control "no-cache" always;
-    try_files $uri $uri/ /index.html;
+    # Sem $uri/: uma pasta com o mesmo nome de uma rota (ex.: /relatorios) cairia no 301 + 403 do
+    # Nginx em vez de abrir o app. A raiz "/" também cai no /index.html.
+    try_files $uri /index.html;
     # Marcadores do index.html (canonical, Open Graph, JSON-LD, verificação do Search Console).
     sub_filter_once off;
     sub_filter '__SITE_URL__' $site_url;
